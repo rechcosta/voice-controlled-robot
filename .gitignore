@@ -1,0 +1,5 @@
+.venv/
+__pycache__/
+*.pyc
+software/speech_recognition/models/
+.pio/
