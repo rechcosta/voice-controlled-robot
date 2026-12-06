@@ -6,108 +6,114 @@
 <a href="https://platformio.org#gh-dark-mode-only"><img src="https://img.shields.io/badge/PlatformIO-0D1117?style=for-the-badge&logo=platformio&logoColor=F5822A&labelColor=0D1117" alt="PlatformIO"></a><a href="https://platformio.org#gh-light-mode-only"><img src="https://img.shields.io/badge/PlatformIO-FFFFFF?style=for-the-badge&logo=platformio&logoColor=F5822A&labelColor=FFFFFF" alt="PlatformIO"></a>
 <a href="https://alphacephei.com/vosk/#gh-dark-mode-only"><img src="https://img.shields.io/badge/Vosk-offline-0D1117?style=for-the-badge&logoColor=FFFFFF&labelColor=0D1117" alt="Vosk"></a><a href="https://alphacephei.com/vosk/#gh-light-mode-only"><img src="https://img.shields.io/badge/Vosk-offline-FFFFFF?style=for-the-badge&logoColor=000000&labelColor=FFFFFF" alt="Vosk"></a>
 
-Um carrinho que anda conforme você fala com ele. Você diz "frente", "vire
-à direita" ou "pare" no microfone do computador, o PC entende o que foi
-dito e manda a ordem para um Arduino, que liga os motores.
+**English** · [Português](README.pt-BR.md)
 
-O reconhecimento de voz roda todo no próprio computador, sem internet e
-sem API paga. O PC só transforma a fala em uma letra (`F`, `B`, `L`, `R`
-ou `S`) e envia pela USB. Do lado do Arduino, o código é simples de
-propósito: lê a letra, troca de estado e aciona a ponte H.
+A small robot car that moves when you talk to it. You say "frente"
+(forward), "vire à direita" (turn right) or "pare" (stop) into your
+computer's microphone, the PC figures out what you said and sends the
+order to an Arduino, which drives the motors.
+
+Speech recognition runs entirely on your own computer: no internet, no
+paid API. The PC only turns speech into a single letter (`F`, `B`, `L`,
+`R` or `S`) and sends it over USB. On the Arduino side the code is
+deliberately simple: read the letter, switch state, drive the H-bridge.
 
 ```
-microfone → Vosk (PC) → comando → serial USB → Arduino → ponte H → motores
+microphone → Vosk (PC) → command → USB serial → Arduino → H-bridge → motors
 ```
 
-## Para que serve cada parte
+## What each part is for
 
-| Tecnologia | Onde entra |
-|------------|-----------|
-| **Python** | Programa do PC: captura o áudio, interpreta a fala e envia os comandos |
-| **Vosk** | Transforma a fala em texto, offline, com um modelo pequeno em português |
-| **sounddevice** | Lê o microfone em blocos de áudio de 16 kHz |
-| **pyserial** | Conversa com o Arduino pela porta serial (9600 baud) |
-| **C++ (Arduino)** | Firmware: leitura da serial, máquina de estados e controle dos motores |
-| **Arduino Uno** | Placa que recebe os comandos e comanda a ponte H |
-| **PlatformIO** | Compila e grava o firmware na placa pelo terminal |
+| Technology | Where it fits |
+|------------|---------------|
+| **Python** | PC program: captures audio, interprets speech and sends the commands |
+| **Vosk** | Turns speech into text, offline, using a small Portuguese model |
+| **sounddevice** | Reads the microphone in 16 kHz audio blocks |
+| **pyserial** | Talks to the Arduino over the serial port (9600 baud) |
+| **C++ (Arduino)** | Firmware: serial reading, state machine and motor control |
+| **Arduino Uno** | Board that receives the commands and drives the H-bridge |
+| **PlatformIO** | Builds and flashes the firmware from the terminal |
 
-## Comandos
+## Commands
 
-| O que você fala | Letra enviada | O robô |
-|-----------------|---------------|--------|
-| "frente", "para frente", "vá para frente" | `F` | anda para frente |
-| "trás", "para trás", "vá para trás" | `B` | dá ré |
-| "esquerda", "vire à esquerda" | `L` | gira para a esquerda |
-| "direita", "vire à direita" | `R` | gira para a direita |
-| "pare" | `S` | para |
+The robot understands Portuguese, since that's the language of the
+speech model.
 
-Quando você fecha o programa, ele manda um `S` antes de sair, para o
-robô não ficar andando sozinho.
+| What you say | Meaning | Letter sent | The robot |
+|--------------|---------|-------------|-----------|
+| "frente", "para frente", "vá para frente" | forward | `F` | moves forward |
+| "trás", "para trás", "vá para trás" | backward | `B` | backs up |
+| "esquerda", "vire à esquerda" | (turn) left | `L` | turns left |
+| "direita", "vire à direita" | (turn) right | `R` | turns right |
+| "pare" | stop | `S` | stops |
 
-## Estrutura
+When you close the program it sends an `S` before exiting, so the robot
+doesn't keep driving on its own.
+
+## Project structure
 
 ```
 voice-controlled-robot/
 ├── firmware/
-│   ├── receiver/                   # Arduino do robô
+│   ├── receiver/                   # the robot's Arduino
 │   │   ├── include/
 │   │   │   ├── motor_control.h
 │   │   │   └── state_machine.h
 │   │   ├── src/
-│   │   │   ├── main.cpp            # lê a serial e escolhe o estado
-│   │   │   ├── motor_control.cpp   # liga e desliga IN1..IN4 da ponte H
-│   │   │   └── state_machine.cpp   # só mexe nos motores quando o estado muda
+│   │   │   ├── main.cpp            # reads the serial port and picks the state
+│   │   │   ├── motor_control.cpp   # switches the H-bridge IN1..IN4 pins
+│   │   │   └── state_machine.cpp   # only touches the motors when the state changes
 │   │   └── platformio.ini
-│   └── transmitter/                # Arduino de teste: confere e ecoa os comandos
+│   └── transmitter/                # test Arduino: checks and echoes commands
 │       ├── src/main.cpp
 │       └── platformio.ini
 └── software/
     └── speech_recognition/
         ├── requirements.txt
-        ├── models/                 # modelo do Vosk (baixado à parte)
+        ├── models/                 # Vosk model (downloaded separately)
         └── src/
-            ├── microphone_stream.py  # ponto de entrada
-            ├── vosk_recognizer.py    # carrega o modelo e reconhece a fala
-            ├── command_parser.py     # texto → comando
-            └── arduino_serial.py     # comando → letra na serial
+            ├── microphone_stream.py  # entry point
+            ├── vosk_recognizer.py    # loads the model and recognizes speech
+            ├── command_parser.py     # text → command
+            └── arduino_serial.py     # command → letter on the serial port
 ```
 
-## Ligação da ponte H
+## H-bridge wiring
 
-| Arduino | Ponte H |
-|---------|---------|
+| Arduino | H-bridge |
+|---------|----------|
 | D11 | IN1 (motor A) |
 | D10 | IN2 (motor A) |
 | D6  | IN3 (motor B) |
 | D5  | IN4 (motor B) |
 
-Lembre de ligar o GND do Arduino no GND da ponte H. Os motores devem ter
-a própria alimentação, não a do Arduino.
+Remember to connect the Arduino's GND to the H-bridge's GND. The motors
+should have their own power supply, not the Arduino's.
 
-## Pré-requisitos
+## Prerequisites
 
-- [PlatformIO Core](https://docs.platformio.org/page/core/installation.html) (o comando `pio`) ou a extensão PlatformIO do VS Code
+- [PlatformIO Core](https://docs.platformio.org/page/core/installation.html) (the `pio` command) or the PlatformIO extension for VS Code
 - Python 3
-- Um microfone
-- No Linux, permissão na porta serial (grupo `dialout` ou as regras udev do PlatformIO)
+- A microphone
+- On Linux, access to the serial port (`dialout` group or PlatformIO's udev rules)
 
-## Como compilar e rodar
+## Build and run
 
 ### 1. Firmware
 
-A porta está configurada como `/dev/ttyACM0`. Se a sua for outra, troque
-o `upload_port` no `platformio.ini`.
+The port is set to `/dev/ttyACM0`. If yours is different, change
+`upload_port` in `platformio.ini`.
 
 ```bash
 cd firmware/receiver
-pio run -t upload           # compila e grava na placa
-pio device monitor -b 9600  # opcional: abre o monitor serial
+pio run -t upload           # build and flash the board
+pio device monitor -b 9600  # optional: open the serial monitor
 ```
 
-Dá para testar o robô antes de ligar o reconhecimento de voz: abra o
-monitor serial e digite `F`, `B`, `L`, `R` ou `S`.
+You can test the robot before setting up speech recognition: open the
+serial monitor and type `F`, `B`, `L`, `R` or `S`.
 
-### 2. Reconhecimento de voz
+### 2. Speech recognition
 
 ```bash
 cd software/speech_recognition
@@ -115,21 +121,21 @@ python -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
 
-Baixe o modelo `vosk-model-small-pt-0.3` (uns 50 MB) em
-<https://alphacephei.com/vosk/models> e extraia dentro de `models/`.
-Deve ficar assim:
+Download the `vosk-model-small-pt-0.3` model (about 50 MB) from
+<https://alphacephei.com/vosk/models> and extract it into `models/`.
+It should look like this:
 
 ```
 software/speech_recognition/models/vosk-model-small-pt-0.3/
 ```
 
-Com o Arduino conectado, rode de dentro de `src/`, porque o caminho do
-modelo é relativo a essa pasta:
+With the Arduino plugged in, run it from inside `src/`, because the model
+path is relative to that folder:
 
 ```bash
 cd src
 ../.venv/bin/python microphone_stream.py
 ```
 
-Agora é só falar. Para encerrar, aperte **Enter**. Se o Arduino estiver
-em outra porta, ajuste `PORT` em `src/arduino_serial.py`.
+Now just talk. Press **Enter** to quit. If the Arduino is on a different
+port, change `PORT` in `src/arduino_serial.py`.
